@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>辯論賽 333 計時器</title>
+<style>
+:root{--bg:#0b1220;--panel:#131f33;--panel2:#1b2a42;--line:#31425e;--text:#f8fafc;--muted:#a9b8cc;--blue:#60a5fa;--green:#22c55e;--amber:#fbbf24;--red:#fb7185}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{min-height:100%;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;min-height:100vh;min-height:100dvh;overscroll-behavior-y:contain}
+button{font:inherit;border:0;border-radius:14px;padding:14px 16px;font-weight:850;cursor:pointer;min-height:54px;touch-action:manipulation;user-select:none}
+button:focus-visible{outline:4px solid #facc15;outline-offset:3px}
+button:disabled{opacity:.48;cursor:not-allowed}
+.app{width:min(1200px,100%);margin:auto;padding:clamp(10px,2.5vw,24px);padding-bottom:max(16px,env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+h1{font-size:clamp(21px,4vw,34px);margin:0;letter-spacing:.03em}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.silent{border:1px solid #35516f;background:#10243b;color:#bfdbfe;padding:9px 12px;border-radius:999px;font-weight:850;white-space:nowrap;font-size:13px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.tab{background:var(--panel2);color:#dbeafe;border:2px solid transparent;font-size:clamp(14px,2vw,17px);padding:10px 6px;min-height:62px;line-height:1.35}
+.tab small{font-size:11px;color:#a9b8cc}
+.tab.active{border-color:var(--blue);background:#17345a;color:white}
+.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(270px,.85fr);gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(14px,2.5vw,26px);min-width:0}
+.stage-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.kicker{font-size:13px;color:var(--muted);font-weight:850;letter-spacing:.08em}
+.stage-name{font-size:clamp(19px,3vw,27px);font-weight:950}
+.round-pill{background:#263b59;border-radius:999px;padding:8px 12px;font-weight:900;font-size:14px}
+.clock-wrap{margin:clamp(18px,4vw,28px) 0 14px;text-align:center}
+.clock{font-variant-numeric:tabular-nums;font-size:clamp(76px,15vw,150px);line-height:1;font-weight:950;letter-spacing:-.055em;color:white;text-shadow:0 5px 28px #0008;white-space:nowrap}
+.clock-label{color:var(--muted);font-size:14px;margin-top:11px;font-weight:750}
+.progress{height:13px;background:#26364e;border-radius:99px;overflow:hidden;margin:20px 0 12px}
+.progress>div{height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#60a5fa);transition:width .08s linear}
+.markers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:12px 0 18px}
+.marker{border:1px solid #354963;border-radius:9px;padding:8px 2px;text-align:center;color:#aebdd0;font-size:clamp(10px,1.4vw,12px);font-weight:850}
+.marker.done{background:#153b32;color:#86efac;border-color:#23845d}
+.marker.next{background:#4a3512;color:#fde68a;border-color:#a16207}
+.alert{display:none;border:3px solid var(--amber);background:#49330f;color:#fff4c2;border-radius:16px;padding:15px;text-align:center;margin:13px 0;font-weight:950}
+.alert.show{display:block;animation:pulse .65s ease-in-out 3}
+.alert strong{display:block;font-size:clamp(23px,4vw,36px);margin-top:3px}
+@keyframes pulse{50%{transform:scale(1.015);filter:brightness(1.4)}}
+.controls{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin-top:16px}
+.start{background:var(--green);color:#052e16;font-size:19px}
+.pause{background:var(--amber);color:#422006}
+.reset{background:#334155;color:white}
+.secondary{background:#263b59;color:white}
+.control-note{color:var(--muted);font-size:12px;text-align:center;margin-top:11px;line-height:1.5}
+.side-title{font-size:19px;font-weight:950;margin:0 0 12px}
+.rounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+.round-btn{background:#1d2d45;color:#dbeafe;border:1px solid #344963;padding:10px 4px;min-height:58px;font-size:14px}
+.round-btn.current{border:2px solid var(--blue);background:#173b66}
+.round-btn small{display:block;color:#a9b8cc;font-size:11px;margin-top:3px}
+.rule{font-size:13px;color:var(--muted);line-height:1.75;margin-top:14px}
+.rule b{color:#e2e8f0}
+.fixed-info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.info-box{background:#0d192a;border:1px solid #344963;border-radius:12px;padding:12px 8px;text-align:center}
+.info-box span{display:block;color:var(--muted);font-size:11px;font-weight:800}
+.info-box strong{display:block;font-size:22px;margin-top:3px;font-variant-numeric:tabular-nums}
+.finish{background:#173b31;border-color:#26775a}
+.finish .clock{color:#bbf7d0}
+.countdown .progress>div{background:linear-gradient(90deg,#34d399,#22c55e)}
+.footer{color:#8495ab;text-align:center;font-size:11px;margin:16px 0 3px;line-height:1.5}
+@media(max-width:760px){
+ .layout{grid-template-columns:1fr}
+ .clock{font-size:clamp(76px,19vw,132px)}
+ .panel{border-radius:17px}
+}
+@media(max-width:420px){
+ .app{padding:9px}
+ header{align-items:flex-start}
+ .silent{font-size:11px;padding:8px 9px}
+ .tabs{gap:5px}
+ .tab{font-size:13px;min-height:58px}
+ .tab small{font-size:10px}
+ .controls{grid-template-columns:1fr 1fr}
+ .controls .start{grid-column:1/-1}
+ .markers{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .clock{font-size:clamp(70px,20vw,100px)}
+ .stage-name{font-size:19px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div><h1>辯論賽 333 計時器</h1><div class="sub">大型數字・視覺警示・全程無聲</div></div>
+  <div class="silent">🔕 無聲模式</div>
+</header>
+
+<nav class="tabs" aria-label="計時模式">
+  <button class="tab active" data-mode="opening">開場準備<br><small>1 分鐘倒數</small></button>
+  <button class="tab" data-mode="debate">正式辯論<br><small>12 場計時</small></button>
+  <button class="tab" data-mode="closing">結辯<br><small>3 分鐘倒數</small></button>
+</nav>
+
+<div class="layout">
+  <main class="panel" id="mainPanel">
+    <div class="stage-head">
+      <div><div class="kicker" id="modeKicker">OPENING · COUNTDOWN</div><div class="stage-name" id="stageName">開場準備時間</div></div>
+      <div class="round-pill" id="roundPill">準備階段</div>
+    </div>
+    <div class="clock-wrap">
+      <div class="clock" id="clock" aria-live="off">01:00</div>
+      <div class="clock-label" id="clockLabel">倒數計時｜設定時間 01:00</div>
+    </div>
+    <div class="alert" id="alertBox" role="status"><span id="alertIcon">⚑</span><strong id="alertText">時間提醒</strong><span id="alertSub">請現場工作人員依提示響鈴</span></div>
+    <div class="progress"><div id="progressBar"></div></div>
+    <div class="markers" id="markers"></div>
+    <div class="controls">
+      <button class="start" id="startBtn">▶ 開始</button>
+      <button class="pause" id="pauseBtn" disabled>Ⅱ 暫停</button>
+      <button class="reset" id="resetBtn">↺ 重新設定</button>
+    </div>
+    <div class="control-note" id="controlNote">按下「開始」後啟動 1 分鐘倒數。</div>
+  </main>
+
+  <aside class="panel">
+    <h2 class="side-title" id="sideTitle">正式辯論場次</h2>
+    <div id="debateSettings" hidden>
+      <div class="kicker">點選場次切換（每場獨立計時）</div>
+      <div class="rounds" id="roundGrid"></div>
+      <div class="fixed-info">
+        <div class="info-box"><span>警示基準</span><strong>03:30</strong></div>
+        <div class="info-box"><span>最長計時</span><strong>04:00</strong></div>
+      </div>
+      <div class="rule">
+        <b>固定視覺警示節點</b><br>
+        02:30　第一道警示<br>
+        02:59、03:00　第二、三道警示<br>
+        03:28、03:29、03:30　最後三道警示<br><br>
+        <b>重要：</b>03:30 警示後不會停止，計時繼續至 04:00；04:00 才自動暫停，方便工作人員掌握超時長度。
+      </div>
+      <button class="secondary" id="nextRound" style="width:100%;margin-top:16px">下一場 →</button>
+    </div>
+    <div id="simpleInfo">
+      <div class="rule" id="simpleRule">開場準備：1 分鐘倒數。結束時以畫面閃爍及圖示提示工作人員。</div>
+      <button class="secondary" id="goDebate" style="width:100%;margin-top:18px">前往正式辯論</button>
+    </div>
+  </aside>
+</div>
+<div class="footer">適用電腦、平板及手機｜建議使用瀏覽器開啟並加入主畫面｜本計時器不播放任何聲音</div>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const alertPoints = [150,179,180,208,209,210];
+  const labels = {150:"02:30",179:"02:59",180:"03:00",208:"03:28",209:"03:29",210:"03:30"};
+  const DEBATE_LIMIT = 240;
+  let mode = "opening", currentRound = 1;
+  let running = false, elapsed = 0, remaining = 60, lastTick = 0, raf = 0;
+  let fired = new Set(), alertTimer = 0, completed = false;
+
+  const format = sec => {
+    sec = Math.max(0, Math.floor(sec));
+    return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");
+  };
+  const duration = () => mode==="opening" ? 60 : mode==="closing" ? 180 : DEBATE_LIMIT;
+  const isCountdown = () => mode!=="debate";
+  const currentValue = () => isCountdown() ? remaining : elapsed;
+
+  function drawRounds(){
+    $("roundGrid").innerHTML = "";
+    for(let i=1;i<=12;i++){
+      const b=document.createElement("button");
+      b.className="round-btn"+(currentRound===i?" current":"");
+      b.innerHTML=`第 ${i} 場<small>${i===currentRound?(running?"計時中":completed?"已結束":"目前場次"):"點選切換"}</small>`;
+      b.addEventListener("click",()=>{
+        if(running){pause();}
+        currentRound=i;resetTimer();drawRounds();
+      });
+      $("roundGrid").appendChild(b);
+    }
+  }
+  function updateModeUI(){
+    document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
+    $("debateSettings").hidden=mode!=="debate";
+    $("simpleInfo").hidden=mode==="debate";
+    $("sideTitle").textContent=mode==="debate"?"正式辯論場次":"模式說明";
+    $("mainPanel").classList.toggle("countdown",isCountdown());
+    if(mode==="opening"){
+      $("modeKicker").textContent="OPENING · COUNTDOWN";$("stageName").textContent="開場準備時間";$("roundPill").textContent="準備階段";
+      $("controlNote").textContent="按下「開始」後啟動 1 分鐘倒數。";
+      $("simpleRule").textContent="開場準備：1 分鐘倒數。結束時以畫面閃爍及圖示提示工作人員。";
+    }else if(mode==="closing"){
+      $("modeKicker").textContent="CLOSING · COUNTDOWN";$("stageName").textContent="結辯時間";$("roundPill").textContent="結辯階段";
+      $("controlNote").textContent="按下「開始」後啟動 3 分鐘倒數。";
+      $("simpleRule").textContent="結辯階段：3 分鐘倒數。結束時以畫面閃爍及圖示提示工作人員。";
+    }else{
+      $("modeKicker").textContent="DEBATE · COUNT UP";$("stageName").textContent="正式辯論計時";$("roundPill").textContent=`第 ${currentRound} 場／共 12 場`;
+      $("controlNote").textContent="正數計時；03:30 發出最後警示，繼續計時至 04:00 自動停止。";
+    }
+    $("clockLabel").textContent=isCountdown()?`倒數計時｜設定時間 ${format(duration())}`:"正數計時｜警示 03:30・自動停止 04:00";
+    drawMarkers();drawRounds();render();
+  }
+  function drawMarkers(){
+    const box=$("markers");box.innerHTML="";
+    if(mode==="debate"){
+      [...alertPoints,240].forEach(p=>{
+        const el=document.createElement("div");el.className="marker";el.dataset.point=p;
+        el.textContent=p===240?"04:00":labels[p];box.appendChild(el);
+      });
+    }else{
+      const el=document.createElement("div");el.className="marker";el.textContent="時間到";box.appendChild(el);
+    }
+  }
+  function render(){
+    $("clock").textContent=format(currentValue());
+    const pct=isCountdown()?((duration()-remaining)/duration()*100):(elapsed/DEBATE_LIMIT*100);
+    $("progressBar").style.width=Math.max(0,Math.min(100,pct))+"%";
+    $("startBtn").textContent=running?"▶ 計時中":"▶ "+(elapsed>0||remaining<duration()?"繼續":"開始");
+    $("startBtn").disabled=running||completed;
+    $("pauseBtn").disabled=!running;
+    $("mainPanel").classList.toggle("finish",completed);
+    if(mode==="debate"){
+      document.querySelectorAll(".marker").forEach(el=>{
+        const p=Number(el.dataset.point);
+        el.classList.toggle("done",fired.has(p));
+        const pending=[...alertPoints,240].filter(x=>!fired.has(x));
+        el.classList.toggle("next",!fired.has(p)&&p===Math.min(...pending));
+      });
+      $("roundPill").textContent=`第 ${currentRound} 場／共 12 場`;
+      drawRounds();
+    }
+  }
+  function showAlert(title,sub="請現場工作人員依提示響鈴"){
+    $("alertText").textContent=title;$("alertSub").textContent=sub;
+    $("alertBox").classList.remove("show");void $("alertBox").offsetWidth;$("alertBox").classList.add("show");
+    clearTimeout(alertTimer);alertTimer=setTimeout(()=>$("alertBox").classList.remove("show"),3200);
+  }
+  function finishTimer(){
+    running=false;completed=true;cancelAnimationFrame(raf);
+    $("alertIcon").textContent="🏁";
+    showAlert(mode==="debate"?"04:00｜本場計時停止":"倒數結束！","計時已自動停止");
+    render();
+  }
+  function tick(now){
+    if(!running)return;
+    const delta=(now-lastTick)/1000;lastTick=now;
+    if(isCountdown()){
+      remaining=Math.max(0,remaining-delta);
+      if(remaining<=0){remaining=0;finishTimer();return;}
+    }else{
+      elapsed=Math.min(DEBATE_LIMIT,elapsed+delta);
+      for(const p of alertPoints){
+        if(!fired.has(p)&&elapsed>=p){
+          fired.add(p);
+          showAlert(`時間警示｜${labels[p]}`,p===210?"03:30 已到；計時仍會繼續至 04:00":"請現場工作人員依提示響鈴");
+        }
+      }
+      if(elapsed>=DEBATE_LIMIT){elapsed=DEBATE_LIMIT;finishTimer();return;}
+    }
+    render();raf=requestAnimationFrame(tick);
+  }
+  function start(){
+    if(running||completed)return;
+    if(isCountdown()&&remaining<=0)return;
+    if(!isCountdown()&&elapsed>=DEBATE_LIMIT)return;
+    running=true;lastTick=performance.now();render();raf=requestAnimationFrame(tick);
+  }
+  function pause(){if(!running)return;running=false;cancelAnimationFrame(raf);render();}
+  function resetTimer(){
+    pause();elapsed=0;remaining=duration();fired.clear();completed=false;
+    $("alertBox").classList.remove("show");$("alertIcon").textContent="⚑";clearTimeout(alertTimer);
+    updateModeUI();
+  }
+  document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
+    if(running)pause();mode=b.dataset.mode;resetTimer();
+  }));
+  $("startBtn").addEventListener("click",start);
+  $("pauseBtn").addEventListener("click",pause);
+  $("resetBtn").addEventListener("click",resetTimer);
+  $("goDebate").addEventListener("click",()=>{mode="debate";resetTimer();});
+  $("nextRound").addEventListener("click",()=>{
+    if(running)pause();
+    currentRound=currentRound===12?1:currentRound+1;resetTimer();
+  });
+  updateModeUI();
+})();
+</script>
+</body>
+</html>
